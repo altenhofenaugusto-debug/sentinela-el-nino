@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10284b">
+  <title>Sentinela do El Niño</title>
+  <link rel="stylesheet" href="/static/assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/assets/leaflet/leaflet.js"></script>
+  <script defer src="/static/js/app.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+  <header class="topo">
+    <a class="marca" href="#visao" aria-label="Sentinela do El Niño, início">
+      <span class="simbolo" aria-hidden="true"><i></i></span>
+      <span>Sentinela do El Niño<small>Monitoramento de chuva em Santa Catarina</small></span>
+    </a>
+    <nav aria-label="Seções do painel">
+      <a href="#visao">Visão geral</a><a href="#ranking">Ranking</a><a href="#municipios">Municípios</a><a href="#riscos">Áreas de risco</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="cabecalho" id="visao" aria-labelledby="titulo">
+      <div>
+        <h1>Painel de monitoramento</h1>
+        <p>Explore a chuva histórica e os alertas municipais em Santa Catarina.</p>
+      </div>
+      <form id="referencia" class="filtros">
+        <label>Data de referência<input type="date" id="data" required></label>
+        <label>Hora de Brasília<input type="time" id="hora" value="12:00" required></label>
+        <button id="atualizar" class="primario" disabled>Atualizar análise</button>
+      </form>
+    </section>
+    <div class="estado">
+      <p id="status" role="status" aria-live="polite">Consultando a disponibilidade dos dados…</p>
+      <button id="tentar" class="secundario pequeno" hidden>Tentar novamente</button>
+    </div>
+
+    <section aria-label="Indicadores do painel" class="indicadores">
+      <article class="metrica"><span>Municípios</span><strong id="total-municipios">—</strong></article>
+      <article class="metrica"><span>Estações INMET</span><strong id="total-estacoes">—</strong></article>
+      <article class="metrica normal"><span>Normal</span><strong id="total-normal">—</strong></article>
+      <article class="metrica atencao"><span>Atenção</span><strong id="total-atencao">—</strong></article>
+      <article class="metrica alerta"><span>Em alerta</span><strong id="total-alerta">—</strong></article>
+      <article class="metrica insuficiente"><span>Dados insuficientes</span><strong id="total-dados_insuficientes">—</strong></article>
+      <article class="metrica populacao"><span>Habitantes em municípios em alerta</span><strong id="total-populacao_em_alerta">—</strong></article>
+    </section>
+
+    <section class="cartao mapa-cartao" aria-labelledby="titulo-mapa">
+      <div class="secao-cabecalho">
+        <div><h2 id="titulo-mapa">Mapa de Santa Catarina</h2><p id="referencia-aplicada">Selecione a data e o horário para analisar a precipitação.</p></div>
+        <button id="ajustar-mapa" type="button" class="secundario">Recentrar mapa</button>
+      </div>
+      <div class="grade-mapa">
+        <div class="mapa-corpo">
+          <div id="mapa" role="region" aria-label="Mapa interativo de municípios, estações e áreas de risco"></div>
+          <p id="mapa-base" class="aviso-mapa" hidden>Mapa-base indisponível. As camadas locais seguem visíveis.</p>
+        </div>
+        <aside class="painel-mapa" aria-label="Controles do mapa">
+          <fieldset class="camadas">
+            <legend>Camadas do mapa</legend>
+            <label><input type="checkbox" id="camada-municipios" checked><span>Municípios</span></label>
+            <label><input type="checkbox" id="camada-estacoes" checked><span>Estações meteorológicas</span></label>
+            <label><input type="checkbox" id="camada-inundacao"><span>Áreas de inundação</span></label>
+            <label><input type="checkbox" id="camada-deslizamento"><span>Áreas de deslizamento</span></label>
+          </fieldset>
+          <div class="legenda">
+            <h3>Classificação municipal</h3>
+            <ul>
+              <li><i class="ponto normal"></i><span>Normal</span><small id="legenda-normal">—</small></li>
+              <li><i class="ponto atencao"></i><span>Atenção</span><small id="legenda-atencao">—</small></li>
+              <li><i class="ponto alerta"></i><span>Alerta</span><small id="legenda-alerta">—</small></li>
+              <li><i class="ponto insuficiente"></i><span>Dados insuficientes</span></li>
+            </ul>
+            <small class="convenios">Chuva em 24 h. Contornos tracejados indicam áreas simuladas.</small>
+          </div>
+          <div class="raio">
+            <h3>Estações por raio</h3>
+            <div class="acoes-raio">
+              <label for="distancia">Raio (km)<input id="distancia" type="number" min="0.1" max="1000" step="0.1" value="50"></label>
+              <button id="modo-raio" class="secundario" aria-pressed="false">Selecionar ponto</button>
+            </div>
+            <p id="resultado-raio" role="status" aria-live="polite">Escolha um ponto para consultar as estações próximas.</p>
+            <ol id="lista-raio" class="distancias"></ol>
+            <button id="limpar-raio" class="texto-botao" hidden>Limpar busca</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <p class="nota">Os limites de precipitação são critérios acadêmicos. Alertas oficiais são emitidos pela Defesa Civil.</p>
+
+    <section id="ranking" class="cartao dados" aria-labelledby="titulo-ranking">
+      <div class="secao-cabecalho">
+        <div><h2 id="titulo-ranking">Ranking de precipitação</h2><p>Estações com cobertura completa recebem posição no ranking.</p></div>
+        <div class="filtros-tabela">
+          <label class="filtro-tabela busca-tabela">Buscar estação ou município
+            <input type="search" id="busca-ranking" aria-controls="linhas-ranking">
+          </label>
+          <fieldset class="segmentado" aria-label="Janela do ranking">
+            <label><input type="radio" name="janela" value="24"><span>24 horas</span></label>
+            <label><input type="radio" name="janela" value="72" checked><span>72 horas</span></label>
+          </fieldset>
+        </div>
+      </div>
+      <div class="tabela-scroll">
+        <table><thead><tr><th>Posição geral</th><th>Estação</th><th>Município de instalação</th><th>Precipitação</th><th>Cobertura</th></tr></thead><tbody id="linhas-ranking"><tr><td colspan="5">Carregando…</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section id="municipios" class="cartao dados" aria-labelledby="titulo-municipios">
+      <div class="secao-cabecalho">
+        <div><h2 id="titulo-municipios">Classificação dos municípios</h2><p>Chuva registrada pela estação mais próxima do ponto representativo de cada município.</p></div>
+        <div class="filtros-tabela">
+          <label class="filtro-tabela busca-tabela">Buscar município
+            <input type="search" id="busca-municipios" aria-controls="linhas-municipios">
+          </label>
+          <label class="filtro-tabela">Classificação<select id="filtro-nivel">
+            <option value="">Todas</option><option value="alerta" selected>Alerta</option><option value="atencao">Atenção</option>
+            <option value="normal">Normal</option><option value="dados_insuficientes">Dados insuficientes</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="tabela-scroll">
+        <table><thead><tr><th>Município</th><th>População</th><th>Classificação</th><th>Estação de referência</th><th>Distância</th><th>Chuva 24 h</th><th>Chuva 72 h</th></tr></thead><tbody id="linhas-municipios"><tr><td colspan="7">Carregando…</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section id="riscos" class="cartao dados" aria-labelledby="titulo-riscos">
+      <div class="secao-cabecalho">
+        <div><h2 id="titulo-riscos">Áreas de risco em municípios em alerta</h2><p id="populacao-risco">A população corresponde ao total residente dos municípios com setores mapeados.</p></div>
+      </div>
+      <div class="tabela-scroll">
+        <table><thead><tr><th>Área</th><th>Tipo</th><th>Município</th><th>População municipal</th><th>Estação e chuva em 24 h</th><th>Origem</th></tr></thead><tbody id="linhas-riscos"><tr><td colspan="6">Carregando…</td></tr></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="leituras-dialogo">
+    <div class="secao-cabecalho">
+      <div><h2 id="titulo-leituras">Leituras da estação</h2><p>Horário de Brasília</p></div>
+      <form method="dialog"><button class="secundario" aria-label="Fechar leituras">Fechar</button></form>
+    </div>
+    <form id="form-leituras" class="filtros filtros-leituras">
+      <label>Início<input id="leituras-inicio" type="datetime-local" required></label>
+      <label>Fim<input id="leituras-fim" type="datetime-local" required></label>
+      <button class="primario">Consultar</button>
+    </form>
+    <p id="status-leituras" role="status"></p>
+    <div class="tabela-scroll">
+      <table><thead><tr><th>Data e hora</th><th>Temperatura</th><th>Umidade</th><th>Chuva</th><th>Vento</th><th>Pressão</th></tr></thead><tbody id="linhas-leituras"></tbody></table>
+    </div>
+    <button id="mais-leituras" class="secundario" hidden>Carregar próximas leituras</button>
+  </dialog>
+
+  <footer>
+    <span>Sentinela do El Niño · Unochapecó · Equipe 8</span>
+    <span>INMET · IBGE / Censo 2022 · Serviço Geológico do Brasil</span>
+    <a href="/docs">Documentação da API</a>
+  </footer>
+</body>
+</html>
