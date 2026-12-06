@@ -4,7 +4,26 @@
 
 O painel ajuda a inspecionar episódios de chuva intensa em Santa Catarina. As estações automáticas do INMET medem precipitação horária. Cada município é associado à estação mais próxima de um ponto de referência no seu território. O PostgreSQL calcula acumulados, aplica os limiares acadêmicos e mostra quais setores do SGB cruzam os territórios classificados em alerta.
 
-## Demonstração das perguntas da banca
+## Apresentação pelo banco no pgAdmin
+
+No pgAdmin, abra o **Query Tool** do banco `sentinela_el_nino` e carregue cada arquivo com **Open File**. No arquivo 01, selecione e execute um comando por vez. Os outros arquivos podem ser executados inteiros. [Barra de ferramentas do Query Tool](https://www.pgadmin.org/docs/pgadmin4/latest/query_tool_toolbar.html)
+
+| Ordem | Script | O que mostrar |
+| --- | --- | --- |
+| 00 | [Verificar o banco](../database/banca/00_verificar_banco.sql) | Nome do banco, versões do PostgreSQL e PostGIS e quantidade de dados. |
+| 01 | [Inserir, atualizar e excluir](../database/banca/01_inserir_atualizar_excluir.sql) | Uma leitura fictícia na tabela `leituras`. Mostre a inserção com 12,50 mm, a atualização para 18,75 mm, a exclusão e o `SELECT` final com zero ocorrências. |
+| 02 | [Pergunta 1 · Ranking de 72 horas](../database/banca/02_pergunta_1_ranking_72h.sql) | Posição, estação e chuva acumulada em 72 h. |
+| 03 | [Pergunta 2 · Municípios em alerta](../database/banca/03_pergunta_2_municipios_em_alerta.sql) | Município, estação de referência e chuva de 24 h. |
+| 04 | [Pergunta 3 · Estações em até 50 km](../database/banca/04_pergunta_3_estacoes_em_50km.sql) | As estações e suas distâncias do ponto escolhido. Edite latitude e longitude nos argumentos da função. |
+| 05 | [Pergunta 4 · Áreas, população e mapa](../database/banca/05_pergunta_4_areas_e_populacao.sql) | Os polígonos em municípios em alerta e o total de habitantes nesses municípios, contado uma vez por código IBGE. |
+
+Execute todos os comandos do arquivo 01 na mesma aba, do `BEGIN` até o `ROLLBACK`. O `RETURNING` permite mostrar qual linha foi afetada em cada operação. Se houver erro durante essa parte, execute `ROLLBACK` antes de recomeçar.
+
+As quatro consultas são independentes. Para mudar a referência, edite a data e a hora nos arquivos 02, 03 e 05. O sufixo `-03` representa o horário de Brasília para a série de 2023. Para o arquivo 04, um ponto de ensaio é latitude −27,1° e longitude −49,8°. A busca retorna Ituporanga e Rio do Campo.
+
+Na última consulta, a coluna `habitantes` mostra o mesmo total em todas as linhas. Para abrir o mapa, clique em **View Geometry** na coluna `geometria`. Selecione uma linha antes de clicar para mostrar um setor específico. [Visualizador de geometrias do pgAdmin](https://www.pgadmin.org/docs/pgadmin4/latest/editgrid.html#geometry-data-viewer)
+
+## Demonstração opcional no painel
 
 1. **Quais estações registraram mais chuva em 72 horas?** Defina a data e a hora pedidas e clique em **Atualizar análise**. Em **Ranking de precipitação**, selecione **72 horas** e mostre volume e cobertura. Todas as posições exigem 72 medições válidas. Volumes parciais são identificados e aparecem sem posição. No pgAdmin, execute o bloco 5 de `database/consultas.sql`.
 2. **Quais municípios estariam em alerta e qual estação serviu de base?** Na mesma referência, filtre **Alerta** em **Classificação dos municípios**. A tabela apresenta estação, distância e chuva. Abra um município vermelho no mapa para mostrar a cobertura de 24 e 72 horas. No pgAdmin, execute o bloco 8.
